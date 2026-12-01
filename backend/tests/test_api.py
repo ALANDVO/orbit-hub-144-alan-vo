@@ -215,6 +215,48 @@ class TestDesignAudit:
         assert "float" in str(props_found).lower()
         assert "text-align" in str(props_found).lower()
 
+    async def test_audit_flags_physical_props_in_pseudo_class_rules(self, client: AsyncClient, tmp_path):
+        test_dir = tmp_path / "audit_pseudo"
+        test_dir.mkdir()
+
+        extract_resp = await client.post(
+            "/api/v1/design-systems/extract",
+            json={"root_path": str(test_dir), "name": "Pseudo Project"},
+        )
+        ds_id = extract_resp.json()["design_system_id"]
+
+        rtl_html = """
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+  <style>
+    .title:hover { margin-left: 1rem; }
+    @media (min-width: 600px) { .card { padding-right: 2px; } }
+  </style>
+</head>
+<body>
+  <h1 class="title">Title</h1>
+  <div class="card">Card</div>
+</body>
+</html>
+"""
+
+        response = await client.post(
+            f"/api/v1/design-systems/{ds_id}/audit",
+            json={
+                "design_system_id": ds_id,
+                "target_path": "/test/pseudo.html",
+                "is_rtl": True,
+                "html_content": rtl_html,
+            },
+        )
+        assert response.status_code == 200
+        items = response.json()["findings"]["items"]
+        flagged = {item["property"] for item in items}
+        assert "margin-left" in flagged
+        assert "padding-right" in flagged
+        assert all(item["severity"] == "violation" for item in items)
+
     async def test_audit_ltr_advisory_only(self, client: AsyncClient, tmp_path):
         test_dir = tmp_path / "audit_ltr"
         test_dir.mkdir()
