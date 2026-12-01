@@ -37,12 +37,16 @@ Acceptance:
 
 ### audit-workflow — Design audit workflow with RTL detection
 
-Status: planned
+Status: done
 
 Acceptance:
 - Flags physical CSS properties on RTL pages
 - Reports margin/padding/border/text-align/float issues
 - Scoring with internationalization dimension
+
+Implementation: `backend/app/services/design_auditor.py - check_physical_properties, detect_rtl functions`, `backend/app/api/design_system.py - audit endpoints`, `frontend/src/pages/AuditPage.tsx - audit detail page`, `frontend/src/components/audit/AuditCard.tsx - findings display`, `frontend/src/hooks/useAudits.ts - React Query hooks`
+
+Tests: `backend/tests/test_api.py::TestDesignAudit::test_audit_rtl_physical_properties`, `backend/tests/test_api.py::TestDesignAudit::test_audit_ltr_advisory_only`
 
 ### craft-floor-workflow — Craft floor quality gate before UI edits
 

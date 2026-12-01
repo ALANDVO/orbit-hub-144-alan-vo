@@ -135,14 +135,37 @@ def extract_css_from_html(html: str) -> List[Tuple[str, str, int]]:
         line = tag.sourceline if hasattr(tag, "sourceline") else None
         results.append((selector, style_text, line))
 
-    # Style tags
+    # Style tags: split into individual rules so selectors containing
+    # pseudo-classes/pseudo-elements are not mistaken for declarations.
     for style_tag in soup.find_all("style"):
         css_text = style_tag.string or ""
-        # Simple heuristic: assume global scope
-        line = style_tag.sourceline if hasattr(style_tag, "sourceline") else None
-        results.append(("global", css_text, line))
+        base_line = getattr(style_tag, "sourceline", None)
+        rules = iter_css_rules(css_text, base_line)
+        if rules:
+            results.extend(rules)
+        else:
+            results.append(("global", css_text, base_line))
 
     return results
+
+
+# Matches `selector { declarations }` blocks; at-rules such as @media are
+# skipped but their nested rules are still matched.
+CSS_RULE_PATTERN = re.compile(r'([^{}]+)\{([^{}]*)\}', re.DOTALL)
+
+
+def iter_css_rules(css_text: str, base_line: Optional[int] = None) -> List[Tuple[str, str, Optional[int]]]:
+    """Split CSS text into (selector, declaration_body, line) triples."""
+    rules: List[Tuple[str, str, Optional[int]]] = []
+    for match in CSS_RULE_PATTERN.finditer(css_text):
+        selector = " ".join(match.group(1).split())
+        if not selector or selector.startswith("@"):
+            continue
+        line = None
+        if base_line is not None:
+            line = base_line + css_text.count("\n", 0, match.start())
+        rules.append((selector, match.group(2), line))
+    return rules
 
 
 def get_selector(tag) -> str:
