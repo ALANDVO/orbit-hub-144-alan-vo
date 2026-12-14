@@ -85,14 +85,24 @@
     {
       "id": "craft-floor-workflow",
       "title": "Craft floor quality gate before UI edits",
-      "status": "planned",
+      "status": "in_progress",
       "acceptance": [
         "Loads quality rules before UI modifications",
         "Enforces absolute bans (no layout thrash, no raw CSS injection)",
         "Integrates with editor workflow"
       ],
-      "implementation": [],
-      "tests": []
+      "implementation": [
+        "backend/app/services/craft_floor.py - check_craft_floor function with built-in ban/warning/advisory rules",
+        "backend/app/api/design_system.py - /craft-floor/check endpoint",
+        "backend/tests/test_api.py - TestCraftFloor with 4 passing tests",
+        "backend/bin/craft_floor_check.py - CLI tool for editor workflow integration"
+      ],
+      "tests": [
+        "backend/tests/test_api.py::TestCraftFloor::test_craft_floor_layout_thrash",
+        "backend/tests/test_api.py::TestCraftFloor::test_craft_floor_raw_css_injection",
+        "backend/tests/test_api.py::TestCraftFloor::test_craft_floor_pass",
+        "backend/tests/test_api.py::TestCraftFloor::test_craft_floor_rtl_physical_props"
+      ]
     },
     {
       "id": "auth-oidc",
