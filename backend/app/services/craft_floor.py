@@ -246,7 +246,29 @@ async def check_craft_floor(
             select(CraftFloorRule).where(CraftFloorRule.design_system_id == design_system_id)
         )
         custom_rules = result.scalars().all()
-        # TODO: implement custom rule evaluation
+        # Evaluate custom rules against content
+        for rule in custom_rules:
+            pattern = rule.detection_pattern
+            if not pattern:
+                continue
+            # Support both string regex and JSON array of patterns
+            patterns = pattern if isinstance(pattern, list) else [pattern]
+            for pat in patterns:
+                try:
+                    matches = re.findall(pat, content_after, re.IGNORECASE)
+                    if matches:
+                        all_violations.append(Violation(
+                            rule_id=rule.rule_id,
+                            category=rule.category,
+                            severity=rule.severity,
+                            title=rule.title,
+                            description=rule.description or f"Custom rule matched: {pat}",
+                            location=rule.location,
+                            fix_guidance=rule.fix_guidance,
+                        ))
+                except re.error:
+                    # Skip invalid regex patterns
+                    continue
 
     # Deduplicate by rule_id
     seen = set()
