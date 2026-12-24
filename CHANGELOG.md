@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.0 — work-in-progress checkpoint
+
+Partial code published for continued development. Known issues: STATUS.md.
+
 ## 1.8.0 — work-in-progress checkpoint
 
 Partial code published for continued development. Known issues: STATUS.md.
@@ -69,6 +73,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Secrets only in .env (gitignored)
 
 ## [Unreleased]
+
+### Fixed
+- Craft floor: Custom quality rules from database design systems are now evaluated against content
 
 ### Planned
 - Visual regression testing integration
