@@ -2,9 +2,22 @@
 """CLI tool to run craft floor quality gate checks."""
 
 import sys
+import os
 import json
 import asyncio
-from httpx import AsyncClient
+
+# Add backend directory to path so app imports work regardless of CWD
+_script_dir = os.path.dirname(os.path.abspath(__file__))
+_backend_dir = os.path.abspath(os.path.join(_script_dir, '..'))
+if _backend_dir not in sys.path:
+    sys.path.insert(0, _backend_dir)
+
+from app.main import create_app
+from app.core.config import get_settings, Settings
+from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
+from sqlalchemy.pool import StaticPool
+from app.core.database import Base, get_db
+from httpx import AsyncClient, ASGITransport
 
 
 def main():
@@ -13,7 +26,7 @@ def main():
         print("  content_after:   The CSS/TS content after modification (required)")
         print("  content_before:  The CSS/TS content before modification (optional, default: '')")
         print("  design_system_id: Optional database design system ID (optional, default: None)")
-        sys.exit(1)
+        sys.exit(2)
     
     content_after = sys.argv[1]
     content_before = sys.argv[2] if len(sys.argv) > 2 else ""
@@ -21,12 +34,6 @@ def main():
     
     # Create app and test client
     try:
-        from app.main import create_app
-        from app.core.config import get_settings, Settings
-        from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
-        from sqlalchemy.pool import StaticPool
-        from app.core.database import Base, get_db
-        
         app = create_app()
         
         engine = create_async_engine(
@@ -42,20 +49,21 @@ def main():
         
         app.dependency_overrides[get_db] = override_get_db
         
-    except ImportError:
+    except ImportError as e:
         print(json.dumps({
-            "passed": True,
+            "error": f"Failed to initialize application: {e}",
+            "passed": None,
             "violations": [],
             "warnings": [],
             "advisories": []
         }, indent=2))
-        sys.exit(0)
+        sys.exit(2)
         return
     
     # Make the API call
     async def run_check():
-        transport = AsyncClient()._transport
-        async with AsyncClient(transport=AsyncClient()._transport, base_url="http://test") as client:
+        transport = ASGITransport(app=app)
+        async with AsyncClient(transport=transport, base_url="http://test") as client:
             payload = {
                 "file_path": "/stdin",
                 "content_before": content_before,
